@@ -31,6 +31,7 @@
       }
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       background: var(--bg);
@@ -184,10 +185,23 @@
           </select>
         </label>
         <label class="field"><span data-i18n="summaryLanguage"></span>
-          <input id="language" type="text" list="languages">
-          <datalist id="languages">
-            <option value="Deutsch"><option value="English"><option value="Français"><option value="Italiano"><option value="Español">
-          </datalist>
+          <select id="languageSelect">
+            <option value="Deutsch">Deutsch</option>
+            <option value="English">English</option>
+            <option value="Français">Français</option>
+            <option value="Italiano">Italiano</option>
+            <option value="Español">Español</option>
+            <option value="Português">Português</option>
+            <option value="Nederlands">Nederlands</option>
+            <option value="Polski">Polski</option>
+            <option value="Türkçe">Türkçe</option>
+            <option value="Українська">Українська</option>
+            <option value="Русский">Русский</option>
+            <option value="日本語">日本語</option>
+            <option value="中文">中文</option>
+            <option value="__other" data-i18n="otherLanguage"></option>
+          </select>
+          <input id="language" type="text" hidden>
         </label>
       </div>
     </section>

@@ -16,6 +16,19 @@ const radios = (name) => [...document.querySelectorAll(`input[name=${name}]`)];
 const checked = (name) => radios(name).find((i) => i.checked)?.value;
 const uiLang = () => $("uiLanguage").value;
 
+// Sprache der Zusammenfassung: Auswahlliste, bei „Andere …“ freies Textfeld
+function summaryLanguage() {
+  const v = $("languageSelect").value;
+  return v === "__other" ? $("language").value.trim() : v;
+}
+
+function setSummaryLanguage(value) {
+  const known = [...$("languageSelect").options].some((o) => o.value === value);
+  $("languageSelect").value = known ? value : "__other";
+  $("language").hidden = known;
+  $("language").value = known ? "" : value;
+}
+
 function render() {
   const lang = uiLang();
   const provider = checked("provider") || DEFAULTS.provider;
@@ -28,6 +41,7 @@ function render() {
   document.querySelectorAll("option[data-tag]").forEach((o) => {
     o.textContent = `${o.dataset.label} (${t(lang, o.dataset.tag)})`;
   });
+  $("language").placeholder = t(lang, "otherLanguagePlaceholder");
   document.querySelectorAll(".fields[data-provider]").forEach((el) => {
     el.hidden = !(mode === "api" && el.dataset.provider === provider);
   });
@@ -46,13 +60,18 @@ async function load() {
   $("openaiKey").value = s.openaiKey;
   $("openaiModel").value = s.openaiModel;
   $("uiLanguage").value = s.uiLanguage;
-  $("language").value = s.language;
+  setSummaryLanguage(s.language);
+  $("languageSelect").addEventListener("change", () => {
+    const other = $("languageSelect").value === "__other";
+    $("language").hidden = !other;
+    if (other) { $("language").value = ""; $("language").focus(); }
+  });
 
   $("uiLanguage").addEventListener("change", (e) => {
     // Hat man die Sprache der Zusammenfassung nicht selbst geändert, wechselt sie mit.
     const previous = e.target.value === "de" ? "en" : "de";
-    if ($("language").value === SUMMARY_LANGUAGE_FOR_UI[previous]) {
-      $("language").value = SUMMARY_LANGUAGE_FOR_UI[e.target.value];
+    if (summaryLanguage() === SUMMARY_LANGUAGE_FOR_UI[previous]) {
+      setSummaryLanguage(SUMMARY_LANGUAGE_FOR_UI[e.target.value]);
     }
     render();
   });
@@ -71,7 +90,7 @@ $("save").addEventListener("click", async () => {
     openaiKey: $("openaiKey").value.trim(),
     openaiModel: $("openaiModel").value,
     uiLanguage: lang,
-    language: $("language").value.trim() || SUMMARY_LANGUAGE_FOR_UI[lang],
+    language: summaryLanguage() || SUMMARY_LANGUAGE_FOR_UI[lang],
   });
   $("status").textContent = t(lang, granted ? "saved" : "savedNoPermission");
   $("status").classList.toggle("warn", !granted);
