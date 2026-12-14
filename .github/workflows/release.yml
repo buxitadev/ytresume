@@ -56,7 +56,11 @@ jobs:
           npm run source
           npm run lint
 
+      # Die Store-Schritte laufen unabhängig voneinander: Scheitert einer (z. B. weil
+      # die Version dort schon von Hand eingereicht wurde), läuft der andere trotzdem.
       - name: Firefox – bei addons.mozilla.org einreichen
+        id: amo
+        continue-on-error: true
         if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
         env:
           CHANNEL: ${{ inputs.channel || 'listed' }}
@@ -71,6 +75,8 @@ jobs:
             --approval-timeout 0
 
       - name: Chrome – im Chrome Web Store hochladen und zur Prüfung einreichen
+        id: cws
+        continue-on-error: true
         if: env.REFRESH_TOKEN != '' && env.EXTENSION_ID != ''
         run: npx chrome-webstore-upload --source artifacts/ytresume-chromium-*.zip
 
@@ -85,3 +91,13 @@ jobs:
             artifacts/ytresume-chromium-*.zip \
             artifacts/ytresume-firefox-*.xpi \
             artifacts/ytresume-source.zip
+
+      - name: Ergebnis der Stores
+        if: always()
+        run: |
+          echo "Firefox (AMO):       ${{ steps.amo.outcome }}"
+          echo "Chrome Web Store:    ${{ steps.cws.outcome }}"
+          if [ "${{ steps.amo.outcome }}" = "failure" ] || [ "${{ steps.cws.outcome }}" = "failure" ]; then
+            echo "::error::Mindestens ein Store-Upload ist fehlgeschlagen (Details im jeweiligen Schritt)."
+            exit 1
+          fi
