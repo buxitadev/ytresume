@@ -147,8 +147,12 @@ const SEGMENT_SEL = "ytd-transcript-segment-renderer, transcript-segment-view-mo
 function readSegments() {
   return [...document.querySelectorAll(SEGMENT_SEL)]
     .map((el) => {
-      const ts = el.querySelector(".segment-timestamp, [class*='timestamp']")?.textContent.trim() || "";
-      const textEl = el.querySelector(".segment-text, yt-formatted-string:not([class*='timestamp'])");
+      // Alte UI: .segment-timestamp/.segment-text; neue UI (2026): ytwTranscriptSegmentViewModel…
+      const ts =
+        el.querySelector(
+          ".segment-timestamp, .ytwTranscriptSegmentViewModelTimestamp, [class*='Timestamp']:not([class*='A11y'])"
+        )?.textContent.trim() || "";
+      const textEl = el.querySelector(".segment-text, .ytAttributedStringHost, [role='text']");
       let text = (textEl?.textContent || el.textContent || "").trim();
       if (ts && text.startsWith(ts)) text = text.slice(ts.length).trim();
       return { start: /^\d+(:\d+)+$/.test(ts) ? parseTime(ts) : 0, text };

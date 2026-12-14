@@ -41,8 +41,8 @@ Name, Beschreibung und Kategorie wie oben (Kategorie: „Tools“ bzw. „Produk
 
 ## Grafiken
 - Symbol 128×128: `dist/chromium/icon-128.png`
-- Mindestens ein Screenshot, 1280×800 oder 640×400
-- Kleine Werbekachel 440×280
+- Screenshot 1280×800: `store/screenshot-1280x800.png` (auch für Firefox verwendbar)
+- Kleine Werbekachel 440×280: `store/promo-440x280.png`
 
 ## Datenschutz-Tab
 
