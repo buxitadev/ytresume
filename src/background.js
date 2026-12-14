@@ -1,40 +1,41 @@
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { PROVIDERS, SYSTEM_PROMPT, buildUserMessage, loadSettings } from "./prompt.js";
+import { t } from "./i18n.js";
 
 // Fertige Zusammenfassungen dieser Browser-Sitzung (videoId|provider|model|language -> Text)
 const cache = new Map();
 
-const TRUNCATED = "\n\n*(Zusammenfassung wurde abgeschnitten.)*";
-
 class UserFacingError extends Error {}
 
-function describeError(err) {
+function describeError(err, lang) {
   if (err instanceof UserFacingError) return err.message;
 
   // Claude API – spezifischste Fehler zuerst
-  if (err instanceof Anthropic.AuthenticationError) return "Claude-API-Key ungültig. Bitte in den Einstellungen prüfen.";
-  if (err instanceof Anthropic.PermissionDeniedError) return "Der Claude-API-Key hat keine Berechtigung für dieses Modell.";
-  if (err instanceof Anthropic.RateLimitError) return "Claude: Rate-Limit erreicht. Bitte kurz warten und erneut versuchen.";
+  const claude = { provider: "Claude" };
+  if (err instanceof Anthropic.AuthenticationError) return t(lang, "badKey", claude);
+  if (err instanceof Anthropic.PermissionDeniedError) return t(lang, "noPermission", claude);
+  if (err instanceof Anthropic.RateLimitError) return t(lang, "rateLimit", claude);
+  if (err instanceof Anthropic.NotFoundError) return t(lang, "modelNotFound", claude);
   if (err instanceof Anthropic.BadRequestError) {
-    const msg = err.error?.error?.message ?? err.message;
-    if (/credit balance/i.test(msg)) return "Kein Claude-API-Guthaben mehr. In der Claude Console unter Billing aufladen.";
-    return `Ungültige Anfrage an Claude: ${msg}`;
+    const message = err.error?.error?.message ?? err.message;
+    if (/credit balance/i.test(message)) return t(lang, "noCreditClaude");
+    return t(lang, "badRequest", { ...claude, message });
   }
-  if (err instanceof Anthropic.APIConnectionError) return "Keine Verbindung zur Claude API.";
-  if (err instanceof Anthropic.APIError) return `Claude-API-Fehler (${err.status ?? "?"}): ${err.message}`;
+  if (err instanceof Anthropic.APIConnectionError) return t(lang, "noConnection", claude);
+  if (err instanceof Anthropic.APIError) return t(lang, "apiError", { ...claude, status: err.status ?? "?", message: err.message });
 
   // OpenAI API – spezifischste Fehler zuerst
-  if (err instanceof OpenAI.AuthenticationError) return "OpenAI-API-Key ungültig. Bitte in den Einstellungen prüfen.";
-  if (err instanceof OpenAI.PermissionDeniedError) return "Der OpenAI-API-Key hat keine Berechtigung für dieses Modell.";
+  const openai = { provider: "OpenAI" };
+  if (err instanceof OpenAI.AuthenticationError) return t(lang, "badKey", openai);
+  if (err instanceof OpenAI.PermissionDeniedError) return t(lang, "noPermission", openai);
   if (err instanceof OpenAI.RateLimitError) {
-    if (err.code === "insufficient_quota") return "Kein OpenAI-API-Guthaben mehr. Unter platform.openai.com → Billing aufladen.";
-    return "OpenAI: Rate-Limit erreicht. Bitte kurz warten und erneut versuchen.";
+    return err.code === "insufficient_quota" ? t(lang, "noCreditOpenAI") : t(lang, "rateLimit", openai);
   }
-  if (err instanceof OpenAI.NotFoundError) return `OpenAI: Modell nicht gefunden oder nicht freigeschaltet (${err.message}).`;
-  if (err instanceof OpenAI.BadRequestError) return `Ungültige Anfrage an OpenAI: ${err.message}`;
-  if (err instanceof OpenAI.APIConnectionError) return "Keine Verbindung zur OpenAI API.";
-  if (err instanceof OpenAI.APIError) return `OpenAI-API-Fehler (${err.status ?? "?"}): ${err.message}`;
+  if (err instanceof OpenAI.NotFoundError) return t(lang, "modelNotFound", openai);
+  if (err instanceof OpenAI.BadRequestError) return t(lang, "badRequest", { ...openai, message: err.message });
+  if (err instanceof OpenAI.APIConnectionError) return t(lang, "noConnection", openai);
+  if (err instanceof OpenAI.APIError) return t(lang, "apiError", { ...openai, status: err.status ?? "?", message: err.message });
 
   return err?.message ?? String(err);
 }
@@ -69,8 +70,8 @@ async function streamClaude(settings, userMessage, signal, onText) {
     }
   }
   const final = await stream.finalMessage();
-  if (final.stop_reason === "refusal") throw new UserFacingError("Claude hat die Zusammenfassung dieses Videos abgelehnt.");
-  if (final.stop_reason === "max_tokens") text += TRUNCATED;
+  if (final.stop_reason === "refusal") throw new UserFacingError(t(settings.uiLanguage, "refused", { provider: "Claude" }));
+  if (final.stop_reason === "max_tokens") text += `\n\n*${t(settings.uiLanguage, "truncated")}*`;
   return text;
 }
 
@@ -102,14 +103,14 @@ async function streamOpenAI(settings, userMessage, signal, onText) {
         onText(event.delta);
         break;
       case "response.refusal.delta":
-        throw new UserFacingError("ChatGPT hat die Zusammenfassung dieses Videos abgelehnt.");
+        throw new UserFacingError(t(settings.uiLanguage, "refused", { provider: "ChatGPT" }));
       case "response.incomplete":
-        text += TRUNCATED;
+        text += `\n\n*${t(settings.uiLanguage, "truncated")}*`;
         break;
       case "response.failed":
-        throw new UserFacingError(`OpenAI: ${event.response?.error?.message ?? "Anfrage fehlgeschlagen."}`);
+        throw new UserFacingError(t(settings.uiLanguage, "requestFailed", { provider: "OpenAI", message: event.response?.error?.message ?? "" }));
       case "error":
-        throw new UserFacingError(`OpenAI: ${event.message ?? "Fehler beim Streamen."}`);
+        throw new UserFacingError(t(settings.uiLanguage, "requestFailed", { provider: "OpenAI", message: event.message ?? "" }));
     }
   }
   return text;
@@ -124,7 +125,7 @@ async function summarize(port, msg, signal) {
   if (!key) {
     port.postMessage({
       type: "error",
-      message: `Kein ${isOpenAI ? "OpenAI" : "Claude"}-API-Key gesetzt. Bitte in den Einstellungen der Erweiterung eintragen.`,
+      message: t(settings.uiLanguage, "noKey", { provider: isOpenAI ? "OpenAI" : "Claude" }),
       openOptions: true,
     });
     return;
@@ -158,7 +159,8 @@ browser.runtime.onConnect.addListener((port) => {
     } catch (err) {
       if (controller.signal.aborted) return;
       console.error("[ytresume]", err);
-      port.postMessage({ type: "error", message: describeError(err) });
+      const { uiLanguage } = await loadSettings();
+      port.postMessage({ type: "error", message: describeError(err, uiLanguage) });
     }
   });
 });

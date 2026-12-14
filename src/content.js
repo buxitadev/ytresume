@@ -1,4 +1,5 @@
 import { PROVIDERS, buildChatPrompt, loadSettings } from "./prompt.js";
+import { t } from "./i18n.js";
 
 // Content-Script für youtube.com: Button, Transkript holen, Zusammenfassung anzeigen.
 
@@ -7,6 +8,7 @@ const PANEL_ID = "ytresume-panel";
 
 let port = null;
 let panelVideoId = null;
+let lang = "de"; // Sprache der Erweiterung, aus den Einstellungen
 
 // ---------- Hilfsfunktionen ----------
 
@@ -231,11 +233,11 @@ function ensurePanel() {
   panel.id = PANEL_ID;
   setHtml(panel, `
     <div class="ytresume-head">
-      <span class="ytresume-title">Zusammenfassung</span>
+      <span class="ytresume-title">${escapeHtml(t(lang, "panelTitle"))}</span>
       <span class="ytresume-actions">
-        <button class="ytresume-icon" data-act="copy" title="Kopieren">⧉</button>
-        <button class="ytresume-icon" data-act="retry" title="Neu erzeugen">↻</button>
-        <button class="ytresume-icon" data-act="close" title="Schliessen">✕</button>
+        <button class="ytresume-icon" data-act="copy" title="${escapeHtml(t(lang, "copy"))}">⧉</button>
+        <button class="ytresume-icon" data-act="retry" title="${escapeHtml(t(lang, "retry"))}">↻</button>
+        <button class="ytresume-icon" data-act="close" title="${escapeHtml(t(lang, "close"))}">✕</button>
       </span>
     </div>
     <div class="ytresume-status"></div>
@@ -286,7 +288,7 @@ async function startSummary(force = false) {
   panel.dataset.raw = "";
   const body = panel.querySelector(".ytresume-body");
   body.replaceChildren();
-  setStatus(panel, '<span class="ytresume-spinner"></span> Untertitel werden gelesen …');
+  setStatus(panel, `<span class="ytresume-spinner"></span> ${escapeHtml(t(lang, "readingCaptions"))}`);
 
   let data;
   try {
@@ -296,7 +298,7 @@ async function startSummary(force = false) {
   }
   if (panelVideoId !== videoId) return; // inzwischen weiter navigiert
   if (!data) {
-    setStatus(panel, "Für dieses Video wurden keine Untertitel gefunden.");
+    setStatus(panel, escapeHtml(t(lang, "noCaptions")));
     return;
   }
 
@@ -306,8 +308,9 @@ async function startSummary(force = false) {
   const words = data.transcript.split(/\s+/).length;
 
   const settings = await loadSettings();
+  lang = settings.uiLanguage;
   const providerName = PROVIDERS[settings.provider].name;
-  panel.querySelector(".ytresume-title").textContent = `Zusammenfassung · ${providerName}`;
+  panel.querySelector(".ytresume-title").textContent = t(lang, "panelTitleWith", { provider: providerName });
   if (settings.mode === "chat") {
     await openInChat(panel, settings.provider, {
       title, channel,
@@ -315,12 +318,11 @@ async function startSummary(force = false) {
       trackName: data.trackName,
       transcript: data.transcript,
       language: settings.language,
-      autoSend: settings.autoSend,
     }, words);
     return;
   }
 
-  setStatus(panel, `<span class="ytresume-spinner"></span> ${providerName} fasst zusammen … (${words.toLocaleString()} Wörter, ${escapeHtml(data.trackName)})`);
+  setStatus(panel, `<span class="ytresume-spinner"></span> ${escapeHtml(t(lang, "summarizing", { provider: providerName, words: words.toLocaleString() }))}`);
 
   let text = "";
   let scheduled = false;
@@ -340,13 +342,13 @@ async function startSummary(force = false) {
     } else if (msg.type === "done") {
       text = msg.text;
       render();
-      setStatus(panel, msg.cached ? "Aus dem Zwischenspeicher · ↻ für neue Zusammenfassung" : "");
+      setStatus(panel, msg.cached ? escapeHtml(t(lang, "fromCache")) : "");
       stopStream();
     } else if (msg.type === "error") {
       setStatus(
         panel,
         `<span class="ytresume-error">${escapeHtml(msg.message)}</span>` +
-          (msg.openOptions ? ' <button class="ytresume-link" data-act="options">Einstellungen öffnen</button>' : "")
+          (msg.openOptions ? ` <button class="ytresume-link" data-act="options">${escapeHtml(t(lang, "openSettings"))}</button>` : "")
       );
       stopStream();
     }
@@ -366,7 +368,7 @@ async function startSummary(force = false) {
 async function openInChat(panel, provider, data, words) {
   const { chatHost } = PROVIDERS[provider];
   const text = buildChatPrompt(data);
-  await browser.storage.local.set({ pendingPrompt: { text, host: chatHost, autoSend: data.autoSend, ts: Date.now() } });
+  await browser.storage.local.set({ pendingPrompt: { text, host: chatHost, ts: Date.now() } });
   let copied = false;
   try {
     await navigator.clipboard.writeText(text);
@@ -377,9 +379,10 @@ async function openInChat(panel, provider, data, words) {
   browser.runtime.sendMessage({ type: "openChat", provider });
   setStatus(
     panel,
-    `In ${chatHost} geöffnet (${words.toLocaleString()} Wörter). Der Prompt wird dort eingefügt` +
-      (data.autoSend ? " und abgesendet." : " – mit Enter absenden.") +
-      (copied ? " Falls das Einfügen nicht klappt: Er liegt auch in der Zwischenablage (⌘V)." : "")
+    escapeHtml(
+      t(lang, "openedChat", { host: chatHost, words: words.toLocaleString() }) +
+        (copied ? " " + t(lang, "clipboardHint") : "")
+    )
   );
 }
 
@@ -387,8 +390,8 @@ function makeButton() {
   const btn = document.createElement("button");
   btn.id = BTN_ID;
   btn.type = "button";
-  btn.textContent = "✨ Zusammenfassen";
-  btn.title = "Untertitel mit Claude oder ChatGPT zusammenfassen";
+  btn.textContent = t(lang, "button");
+  btn.title = t(lang, "buttonTitle");
   btn.addEventListener("click", () => startSummary(false));
   return btn;
 }
@@ -409,7 +412,8 @@ function injectButton() {
   }
 
   const anchor = document.querySelector("ytd-watch-metadata #top-row #owner");
-  if (existing && (existing.isConnected && (!anchor || anchor.contains(existing)))) return;
+  const upToDate = existing?.textContent === t(lang, "button");
+  if (existing && upToDate && existing.isConnected && (!anchor || anchor.contains(existing))) return;
   existing?.remove();
 
   const btn = makeButton();
@@ -425,3 +429,9 @@ function injectButton() {
 document.addEventListener("yt-navigate-finish", () => setTimeout(injectButton, 300));
 setInterval(injectButton, 1500);
 injectButton();
+
+// Sprache der Erweiterung laden und bei Änderungen in den Einstellungen übernehmen
+loadSettings().then((s) => { lang = s.uiLanguage; injectButton(); });
+browser.storage.onChanged.addListener((changes) => {
+  if (changes.uiLanguage) { lang = changes.uiLanguage.newValue ?? "de"; injectButton(); }
+});

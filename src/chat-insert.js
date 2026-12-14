@@ -12,17 +12,27 @@ async function waitFor(fn, timeout = 15000, interval = 250) {
   return null;
 }
 
+const EDITOR_SELECTORS = [
+  // ChatGPT: angemeldet ProseMirror-Editor (#prompt-textarea), abgemeldet ein einfaches Textfeld
+  "#prompt-textarea[contenteditable='true']",
+  "textarea#prompt-textarea",
+  "textarea#mobile-composer-prompt",
+  // claude.ai und andere ProseMirror-Editoren
+  "div.ProseMirror[contenteditable='true']",
+  "[contenteditable='true'][role='textbox']",
+  "fieldset [contenteditable='true']",
+  "form textarea",
+];
+
+const isVisible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+
+// Erstes sichtbares Eingabefeld (die Seiten haben teils versteckte Zweitfelder)
 function findEditor() {
-  return (
-    // ChatGPT (2026: einfaches Textfeld; früher ProseMirror-Editor mit id prompt-textarea)
-    document.querySelector("textarea#mobile-composer-prompt") ||
-    document.querySelector("#prompt-textarea[contenteditable='true'], textarea#prompt-textarea") ||
-    // claude.ai und andere ProseMirror-Editoren
-    document.querySelector("div.ProseMirror[contenteditable='true']") ||
-    document.querySelector("[contenteditable='true'][role='textbox']") ||
-    document.querySelector("fieldset [contenteditable='true']") ||
-    document.querySelector("form textarea")
-  );
+  for (const sel of EDITOR_SELECTORS) {
+    const el = [...document.querySelectorAll(sel)].find(isVisible);
+    if (el) return el;
+  }
+  return null;
 }
 
 function currentText(editor) {
@@ -42,32 +52,45 @@ function insertIntoTextarea(textarea, text) {
 
 function insertIntoContentEditable(editor, text) {
   editor.focus();
-  // 1. Als Einfügen-Ereignis (langen Text übernehmen claude.ai/chatgpt.com als Anhang)
+  // Cursor ans Ende setzen
+  const sel = window.getSelection();
+  sel.selectAllChildren(editor);
+  sel.collapseToEnd();
+  // 1. Wie getippt (ProseMirror übernimmt das als normale Eingabe)
+  document.execCommand("insertText", false, text);
+  if (hasPrompt(editor, text)) return true;
+  // 2. Als Einfügen-Ereignis (manche Seiten machen aus langem Text einen Anhang)
   try {
     const dt = new DataTransfer();
     dt.setData("text/plain", text);
     const ev = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
     editor.dispatchEvent(ev);
-    if (ev.defaultPrevented) return true;
+    if (ev.defaultPrevented) return "attachment"; // Seite hat das Einfügen selbst übernommen
   } catch (e) {
     console.debug("[ytresume] paste fehlgeschlagen:", e);
   }
-  // 2. Fallback: als getippter Text
-  return document.execCommand("insertText", false, text);
+  return hasPrompt(editor, text);
+}
+
+// Steht der Anfang des Prompts im Eingabefeld?
+function hasPrompt(editor, text) {
+  const probe = text.slice(0, 40).replace(/\s+/g, " ");
+  return currentText(editor).replace(/\s+/g, " ").includes(probe);
 }
 
 // Senden-Knopf von ChatGPT bzw. claude.ai (deutsch und englisch)
+const SEND_SELECTORS = [
+  "button[data-testid='send-button']",
+  "#composer-submit-button",
+  "button[aria-label='Send message' i]",
+  "button[aria-label='Nachricht senden' i]",
+  "button[aria-label*='Send prompt' i]",
+  "button[aria-label*='Prompt senden' i]",
+];
+
 function findSendButton(editor) {
-  const selectors = [
-    "button[data-testid='send-button']",
-    "#composer-submit-button",
-    "button[aria-label='Send message' i]",
-    "button[aria-label='Nachricht senden' i]",
-    "button[aria-label*='Send prompt' i]",
-    "button[aria-label*='Prompt senden' i]",
-  ];
-  for (const sel of selectors) {
-    const b = document.querySelector(sel);
+  for (const sel of SEND_SELECTORS) {
+    const b = [...document.querySelectorAll(sel)].find(isVisible);
     if (b) return b;
   }
   return editor.closest("form")?.querySelector("button[type='submit']") ?? null;
@@ -103,19 +126,31 @@ async function run() {
   // Nur auf der Seite einfügen, für die der Prompt gedacht ist
   if (pendingPrompt.host && !location.hostname.endsWith(pendingPrompt.host)) return;
   await browser.storage.local.remove("pendingPrompt");
+  const { text } = pendingPrompt;
 
-  const editor = await waitFor(findEditor);
-  if (!editor) {
-    console.warn("[ytresume] Eingabefeld nicht gefunden – Prompt liegt in der Zwischenablage.");
-    return;
+  // Die Seite baut das Eingabefeld nach dem Laden teils neu auf (Text geht verloren):
+  // einfügen, kurz warten, prüfen – bis zu 5 Versuche.
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    const editor = await waitFor(findEditor, 30000);
+    if (!editor) {
+      console.warn("[ytresume] Eingabefeld nicht gefunden – der Prompt liegt in der Zwischenablage.");
+      return;
+    }
+    await new Promise((r) => setTimeout(r, attempt === 1 ? 1000 : 1500));
+    const target = findEditor() ?? editor;
+    const result = hasPrompt(target, text) ? true : insertText(target, text);
+    await new Promise((r) => setTimeout(r, 1500));
+
+    const current = findEditor() ?? target;
+    const inserted = hasPrompt(current, text);
+    const asAttachment = result === "attachment";
+    console.info(`[ytresume] Versuch ${attempt}: ${inserted ? "Prompt im Eingabefeld" : "noch nicht im Eingabefeld"} (${current?.tagName ?? "kein Feld"}).`);
+    if (inserted || asAttachment) {
+      console.info(`[ytresume] Abgesendet per ${await send(current)}.`);
+      return;
+    }
   }
-  await new Promise((r) => setTimeout(r, 500)); // Editor fertig initialisieren lassen
-  const ok = insertText(editor, pendingPrompt.text);
-  console.info(`[ytresume] Prompt ${ok ? "eingefügt" : "konnte nicht eingefügt werden"} (${currentText(editor).length} Zeichen im Eingabefeld).`);
-  if (ok && pendingPrompt.autoSend !== false) {
-    await new Promise((r) => setTimeout(r, 800)); // Seite die Eingabe verarbeiten lassen
-    console.info(`[ytresume] Abgesendet per ${await send(editor)}.`);
-  }
+  console.warn("[ytresume] Prompt konnte nicht eingefügt werden – er liegt in der Zwischenablage.");
 }
 
-run();
+run().catch((e) => console.error("[ytresume]", e));

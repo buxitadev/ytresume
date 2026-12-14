@@ -3,12 +3,12 @@
 export const DEFAULTS = {
   provider: "claude", // "claude" oder "openai" (ChatGPT)
   mode: "chat", // "chat" = Abo über claude.ai / chatgpt.com, "api" = API mit eigenem Key
-  autoSend: true, // Abo-Modus: Prompt nach dem Einfügen automatisch absenden
   apiKey: "", // Claude API-Key
   model: "claude-sonnet-5-5",
   openaiKey: "",
   openaiModel: "gpt-6.2-sol",
-  language: "Deutsch",
+  language: "Deutsch", // Sprache der Zusammenfassung (frei wählbar)
+  uiLanguage: "de", // Sprache der Erweiterung: "de" oder "en"
 };
 
 export const PROVIDERS = {
@@ -21,6 +21,7 @@ export async function loadSettings() {
   const s = { ...DEFAULTS, ...(await browser.storage.local.get(Object.keys(DEFAULTS))) };
   if (s.mode === "claude") s.mode = "chat";
   if (!PROVIDERS[s.provider]) s.provider = DEFAULTS.provider;
+  if (!["de", "en"].includes(s.uiLanguage)) s.uiLanguage = DEFAULTS.uiLanguage;
   return s;
 }
 

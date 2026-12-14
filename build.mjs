@@ -82,7 +82,7 @@ async function buildTarget(target) {
 
   const manifest = JSON.parse(readFileSync("static/manifest.json", "utf8"));
   if (target === "chromium") {
-    rmSync(`${out}/icon.svg`);
+    // icon.svg bleibt: die Einstellungsseite zeigt es als Logo
     const icons = {};
     for (const size of [16, 32, 48, 128]) {
       writeFileSync(`${out}/icon-${size}.png`, iconPng(size));

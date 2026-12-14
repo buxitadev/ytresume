@@ -16,7 +16,7 @@ Keine Lust, ein 40-minütiges Video ganz anzuschauen? YT Resume fügt unter jede
 • Fazit
 
 Zwei Modi, für Claude und ChatGPT:
-• Abo: Öffnet claude.ai bzw. chatgpt.com in einem neuen Tab und sendet den Prompt mit dem Transkript automatisch ab (abschaltbar). Du brauchst nur ein Konto beim Anbieter.
+• Abo: Öffnet claude.ai bzw. chatgpt.com in einem neuen Tab und sendet den Prompt mit dem Transkript automatisch ab. Du brauchst nur ein Konto beim Anbieter.
 • API: Die Zusammenfassung erscheint direkt neben dem Video, und ein Klick auf einen Zeitstempel springt an die Stelle im Video. Dafür brauchst du einen eigenen API-Key von Anthropic oder OpenAI (wird separat nach Verbrauch abgerechnet).
 
 Die Sprache der Zusammenfassung ist einstellbar. Funktioniert bei allen Videos mit Untertiteln, auch automatisch erzeugten.

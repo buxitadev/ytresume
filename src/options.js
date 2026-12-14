@@ -1,4 +1,5 @@
 import { DEFAULTS, PROVIDERS, loadSettings } from "./prompt.js";
+import { t } from "./i18n.js";
 
 const ORIGINS = [
   "https://www.youtube.com/*",
@@ -7,19 +8,29 @@ const ORIGINS = [
   "https://api.openai.com/*",
   "https://chatgpt.com/*",
 ];
+// Sprache der Zusammenfassung, die zur jeweiligen Sprache der Erweiterung passt
+const SUMMARY_LANGUAGE_FOR_UI = { de: "Deutsch", en: "English" };
+
 const $ = (id) => document.getElementById(id);
 const radios = (name) => [...document.querySelectorAll(`input[name=${name}]`)];
 const checked = (name) => radios(name).find((i) => i.checked)?.value;
+const uiLang = () => $("uiLanguage").value;
 
-function updateVisibility() {
+function render() {
+  const lang = uiLang();
   const provider = checked("provider") || DEFAULTS.provider;
-  const mode = checked("mode");
-  document.querySelectorAll(".providerName").forEach((el) => (el.textContent = PROVIDERS[provider].name));
-  document.querySelectorAll(".chatHost").forEach((el) => (el.textContent = PROVIDERS[provider].chatHost));
-  document.querySelectorAll(".apiFields[data-provider]").forEach((el) => {
-    el.style.display = mode === "api" && el.dataset.provider === provider ? "" : "none";
+  const mode = checked("mode") || DEFAULTS.mode;
+
+  document.documentElement.lang = lang;
+  document.title = `YT Resume - AI – ${t(lang, "settingsTitle")}`;
+  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(lang, el.dataset.i18n)));
+  $("modeChatDesc").textContent = t(lang, "modeChatDesc", { host: PROVIDERS[provider].chatHost });
+  document.querySelectorAll("option[data-tag]").forEach((o) => {
+    o.textContent = `${o.dataset.label} (${t(lang, o.dataset.tag)})`;
   });
-  $("chatFields").style.display = mode === "chat" ? "" : "none";
+  document.querySelectorAll(".fields[data-provider]").forEach((el) => {
+    el.hidden = !(mode === "api" && el.dataset.provider === provider);
+  });
 }
 
 async function load() {
@@ -27,34 +38,43 @@ async function load() {
   for (const name of ["provider", "mode"]) {
     radios(name).forEach((i) => {
       i.checked = i.value === s[name];
-      i.addEventListener("change", updateVisibility);
+      i.addEventListener("change", render);
     });
   }
-  $("autoSend").checked = s.autoSend;
   $("apiKey").value = s.apiKey;
   $("model").value = s.model;
   $("openaiKey").value = s.openaiKey;
   $("openaiModel").value = s.openaiModel;
+  $("uiLanguage").value = s.uiLanguage;
   $("language").value = s.language;
-  updateVisibility();
+
+  $("uiLanguage").addEventListener("change", (e) => {
+    // Hat man die Sprache der Zusammenfassung nicht selbst geändert, wechselt sie mit.
+    const previous = e.target.value === "de" ? "en" : "de";
+    if ($("language").value === SUMMARY_LANGUAGE_FOR_UI[previous]) {
+      $("language").value = SUMMARY_LANGUAGE_FOR_UI[e.target.value];
+    }
+    render();
+  });
+  render();
 }
 
 $("save").addEventListener("click", async () => {
+  const lang = uiLang();
   // Host-Berechtigungen sind in Firefox MV3 optional – beim Speichern (Klick) anfragen.
   const granted = await browser.permissions.request({ origins: ORIGINS });
   await browser.storage.local.set({
     provider: checked("provider") || DEFAULTS.provider,
     mode: checked("mode") || DEFAULTS.mode,
-    autoSend: $("autoSend").checked,
     apiKey: $("apiKey").value.trim(),
     model: $("model").value,
     openaiKey: $("openaiKey").value.trim(),
     openaiModel: $("openaiModel").value,
-    language: $("language").value.trim() || DEFAULTS.language,
+    uiLanguage: lang,
+    language: $("language").value.trim() || SUMMARY_LANGUAGE_FOR_UI[lang],
   });
-  $("status").textContent = granted
-    ? "Gespeichert ✓ – YouTube-Tabs neu laden."
-    : "Gespeichert, aber ohne die angefragten Website-Zugriffe funktioniert die Erweiterung nicht.";
+  $("status").textContent = t(lang, granted ? "saved" : "savedNoPermission");
+  $("status").classList.toggle("warn", !granted);
 });
 
 load();
