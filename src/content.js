@@ -315,6 +315,7 @@ async function startSummary(force = false) {
       trackName: data.trackName,
       transcript: data.transcript,
       language: settings.language,
+      autoSend: settings.autoSend,
     }, words);
     return;
   }
@@ -365,7 +366,7 @@ async function startSummary(force = false) {
 async function openInChat(panel, provider, data, words) {
   const { chatHost } = PROVIDERS[provider];
   const text = buildChatPrompt(data);
-  await browser.storage.local.set({ pendingPrompt: { text, host: chatHost, ts: Date.now() } });
+  await browser.storage.local.set({ pendingPrompt: { text, host: chatHost, autoSend: data.autoSend, ts: Date.now() } });
   let copied = false;
   try {
     await navigator.clipboard.writeText(text);
@@ -376,7 +377,8 @@ async function openInChat(panel, provider, data, words) {
   browser.runtime.sendMessage({ type: "openChat", provider });
   setStatus(
     panel,
-    `In ${chatHost} geöffnet (${words.toLocaleString()} Wörter). Der Prompt wird dort eingefügt – mit Enter absenden.` +
+    `In ${chatHost} geöffnet (${words.toLocaleString()} Wörter). Der Prompt wird dort eingefügt` +
+      (data.autoSend ? " und abgesendet." : " – mit Enter absenden.") +
       (copied ? " Falls das Einfügen nicht klappt: Er liegt auch in der Zwischenablage (⌘V)." : "")
   );
 }

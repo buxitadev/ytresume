@@ -56,6 +56,41 @@ function insertIntoContentEditable(editor, text) {
   return document.execCommand("insertText", false, text);
 }
 
+// Senden-Knopf von ChatGPT bzw. claude.ai (deutsch und englisch)
+function findSendButton(editor) {
+  const selectors = [
+    "button[data-testid='send-button']",
+    "#composer-submit-button",
+    "button[aria-label='Send message' i]",
+    "button[aria-label='Nachricht senden' i]",
+    "button[aria-label*='Send prompt' i]",
+    "button[aria-label*='Prompt senden' i]",
+  ];
+  for (const sel of selectors) {
+    const b = document.querySelector(sel);
+    if (b) return b;
+  }
+  return editor.closest("form")?.querySelector("button[type='submit']") ?? null;
+}
+
+// Wartet, bis der Senden-Knopf aktiv ist (lange Texte werden ggf. erst als Anhang verarbeitet), und klickt ihn.
+async function send(editor) {
+  const button = await waitFor(() => {
+    const b = findSendButton(editor);
+    return b && !b.disabled && b.getAttribute("aria-disabled") !== "true" ? b : null;
+  }, 30000);
+  if (button) {
+    button.click();
+    return "Knopf";
+  }
+  // Fallback: Enter im Eingabefeld
+  editor.focus();
+  for (const type of ["keydown", "keypress", "keyup"]) {
+    editor.dispatchEvent(new KeyboardEvent(type, { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true }));
+  }
+  return "Enter";
+}
+
 function insertText(editor, text) {
   return editor instanceof HTMLTextAreaElement
     ? insertIntoTextarea(editor, text)
@@ -77,6 +112,10 @@ async function run() {
   await new Promise((r) => setTimeout(r, 500)); // Editor fertig initialisieren lassen
   const ok = insertText(editor, pendingPrompt.text);
   console.info(`[ytresume] Prompt ${ok ? "eingefügt" : "konnte nicht eingefügt werden"} (${currentText(editor).length} Zeichen im Eingabefeld).`);
+  if (ok && pendingPrompt.autoSend !== false) {
+    await new Promise((r) => setTimeout(r, 800)); // Seite die Eingabe verarbeiten lassen
+    console.info(`[ytresume] Abgesendet per ${await send(editor)}.`);
+  }
 }
 
 run();

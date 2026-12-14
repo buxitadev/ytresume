@@ -3,6 +3,7 @@
 export const DEFAULTS = {
   provider: "claude", // "claude" oder "openai" (ChatGPT)
   mode: "chat", // "chat" = Abo über claude.ai / chatgpt.com, "api" = API mit eigenem Key
+  autoSend: true, // Abo-Modus: Prompt nach dem Einfügen automatisch absenden
   apiKey: "", // Claude API-Key
   model: "claude-sonnet-5-5",
   openaiKey: "",

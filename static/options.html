@@ -27,6 +27,11 @@
   <label class="radio"><input type="radio" name="mode" value="chat"> Mit meinem <span class="providerName">Claude</span>-Abo (öffnet <span class="chatHost">claude.ai</span> in einem neuen Tab)</label>
   <label class="radio"><input type="radio" name="mode" value="api"> Direkt auf YouTube über die API (API-Key nötig, separat abgerechnet)</label>
 
+  <div id="chatFields" class="apiFields">
+    <label class="radio"><input type="checkbox" id="autoSend"> Prompt auf <span class="chatHost">claude.ai</span> automatisch absenden</label>
+    <small>Ausgeschaltet wird der Prompt nur eingefügt, und du sendest ihn selbst mit Enter ab.</small>
+  </div>
+
   <div class="apiFields" data-provider="claude">
     <label for="apiKey">Claude API-Key</label>
     <input id="apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">

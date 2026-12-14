@@ -16,9 +16,10 @@ function updateVisibility() {
   const mode = checked("mode");
   document.querySelectorAll(".providerName").forEach((el) => (el.textContent = PROVIDERS[provider].name));
   document.querySelectorAll(".chatHost").forEach((el) => (el.textContent = PROVIDERS[provider].chatHost));
-  document.querySelectorAll(".apiFields").forEach((el) => {
+  document.querySelectorAll(".apiFields[data-provider]").forEach((el) => {
     el.style.display = mode === "api" && el.dataset.provider === provider ? "" : "none";
   });
+  $("chatFields").style.display = mode === "chat" ? "" : "none";
 }
 
 async function load() {
@@ -29,6 +30,7 @@ async function load() {
       i.addEventListener("change", updateVisibility);
     });
   }
+  $("autoSend").checked = s.autoSend;
   $("apiKey").value = s.apiKey;
   $("model").value = s.model;
   $("openaiKey").value = s.openaiKey;
@@ -43,6 +45,7 @@ $("save").addEventListener("click", async () => {
   await browser.storage.local.set({
     provider: checked("provider") || DEFAULTS.provider,
     mode: checked("mode") || DEFAULTS.mode,
+    autoSend: $("autoSend").checked,
     apiKey: $("apiKey").value.trim(),
     model: $("model").value,
     openaiKey: $("openaiKey").value.trim(),
