@@ -1,6 +1,7 @@
-# Baut die Erweiterung bei jedem Versions-Tag (z. B. v0.2.1), reicht die
-# Firefox-Version bei addons.mozilla.org ein und legt die Dateien als
-# GitHub-Release ab.
+# Baut die Erweiterung bei jedem Versions-Tag (z. B. v0.2.1), reicht sie bei
+# addons.mozilla.org (Firefox) und im Chrome Web Store (Chrome, Edge, Vivaldi,
+# Brave) ein und legt die Dateien als GitHub-Release ab.
+# Ein Store wird übersprungen, solange seine Secrets fehlen.
 name: Release
 
 on:
@@ -20,6 +21,16 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      # Firefox (addons.mozilla.org)
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      # Chrome Web Store (Namen wie von chrome-webstore-upload erwartet)
+      CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
+      CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
+      REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+      PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+      EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID }}
     steps:
       - uses: actions/checkout@v4
 
@@ -45,10 +56,9 @@ jobs:
           npm run source
           npm run lint
 
-      - name: Bei addons.mozilla.org einreichen
+      - name: Firefox – bei addons.mozilla.org einreichen
+        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
         env:
-          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
-          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
           CHANNEL: ${{ inputs.channel || 'listed' }}
         run: |
           npx web-ext sign \
@@ -59,6 +69,10 @@ jobs:
             --api-key "$AMO_JWT_ISSUER" \
             --api-secret "$AMO_JWT_SECRET" \
             --approval-timeout 0
+
+      - name: Chrome – im Chrome Web Store hochladen und zur Prüfung einreichen
+        if: env.REFRESH_TOKEN != '' && env.EXTENSION_ID != ''
+        run: npx chrome-webstore-upload --source artifacts/ytresume-chromium-*.zip
 
       - name: GitHub-Release erstellen
         if: github.ref_type == 'tag'

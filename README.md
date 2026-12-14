@@ -35,11 +35,19 @@ npm run package    # erzeugt artifacts/ytresume-firefox-*.xpi und artifacts/ytre
 
 ## Neue Version veröffentlichen
 
-Bei jedem Tag `v*` baut GitHub Actions (`.github/workflows/release.yml`) die Erweiterung, reicht die Firefox-Version bei addons.mozilla.org ein und legt die Dateien als GitHub-Release ab.
+Bei jedem Tag `v*` baut GitHub Actions (`.github/workflows/release.yml`) die Erweiterung, reicht sie bei addons.mozilla.org und im Chrome Web Store ein und legt die Dateien als GitHub-Release ab. Ein Store, dessen Secrets fehlen, wird übersprungen.
 
 ```bash
 npm run bump -- 0.2.1
 git commit -am "Version 0.2.1" && git tag v0.2.1 && git push && git push --tags
 ```
 
-Einmalig nötig: die AMO-Zugangsschlüssel (addons.mozilla.org → Developer Hub → Tools → Manage API Keys) als Repository-Secrets `AMO_JWT_ISSUER` und `AMO_JWT_SECRET` hinterlegen.
+Einmalig nötige Repository-Secrets:
+
+| Store | Secrets | Woher |
+|---|---|---|
+| Firefox | `AMO_JWT_ISSUER`, `AMO_JWT_SECRET` | addons.mozilla.org → Developer Hub → Tools → Manage API Keys |
+| Chrome | `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN` | Google Cloud OAuth-Client, Anleitung: https://github.com/fregante/chrome-webstore-upload-keys |
+| Chrome | `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID` | Chrome Web Store Developer Dashboard (Konto bzw. Erweiterung) |
+
+Die erste Version in beiden Stores von Hand einreichen (Store-Eintrag, Screenshots, Datenschutz). Texte dafür stehen in `STORE.md`.

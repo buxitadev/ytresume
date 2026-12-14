@@ -1,4 +1,6 @@
-# Texte für den Store-Eintrag (addons.mozilla.org)
+# Texte für die Store-Einträge
+
+# Firefox (addons.mozilla.org)
 
 ## Name
 YT Resume – Zusammenfassung mit Claude
@@ -30,3 +32,32 @@ Sonstiges (alternativ: Datenschutz & Sicherheit passt nicht; „Werkzeuge für W
 The add-on is built with esbuild (bundled, not minified). background.js bundles the official Anthropic SDK (@anthropic-ai/sdk) from npm.
 Build: Node.js 22, then `npm ci && npm run build`. Output: dist/firefox (identical to the uploaded package).
 To test without an API key, use the default "Claude-Abo" mode: open any YouTube video with captions, click "✨ Zusammenfassen"; a claude.ai tab opens with the prompt inserted (a claude.ai account is needed to send it).
+
+---
+
+# Chrome Web Store
+
+Name, Beschreibung und Kategorie wie oben (Kategorie: „Tools“ bzw. „Produktivität“). Die Kurzbeschreibung kommt aus `manifest.json`.
+
+## Grafiken
+- Symbol 128×128: `dist/chromium/icon-128.png`
+- Mindestens ein Screenshot, 1280×800 oder 640×400
+- Kleine Werbekachel 440×280
+
+## Datenschutz-Tab
+
+**Alleiniger Zweck (Single purpose):**
+Fasst YouTube-Videos zusammen: Liest auf Klick die Untertitel des geöffneten Videos und lässt Claude eine Zusammenfassung erstellen.
+
+**Begründung der Berechtigungen:**
+- `storage`: Speichert die Einstellungen (Modus, Modell, Sprache, optional API-Key) lokal.
+- `clipboardWrite`: Kopiert im Modus „Claude-Abo“ den vorbereiteten Prompt als Rückfalllösung in die Zwischenablage, falls das automatische Einfügen auf claude.ai nicht klappt.
+- Host `www.youtube.com`: Zeigt den Button und das Ergebnis auf der Videoseite an und liest die Untertitel des Videos.
+- Host `claude.ai`: Fügt im Modus „Claude-Abo“ den Prompt ins Eingabefeld von claude.ai ein.
+- Host `api.anthropic.com`: Sendet im Modus „Claude API“ das Transkript an die Claude API und empfängt die Zusammenfassung.
+
+**Remote-Code:** Nein, es wird kein Code von aussen geladen oder ausgeführt.
+
+**Datennutzung:** Nur „Website-Inhalte“ ankreuzen (Untertitel und Titel des Videos). Alle drei Bestätigungen ankreuzen: Die Daten werden nicht verkauft, nicht für fremde Zwecke verwendet und nicht zur Bonitätsprüfung genutzt.
+
+**Datenschutzerklärung:** Hier ist eine öffentlich erreichbare URL nötig, z. B. `PRIVACY.md` auf deiner Website oder in einem öffentlichen Gist.
