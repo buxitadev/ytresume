@@ -6,12 +6,12 @@
     "start": "node build.mjs && web-ext run -s dist/firefox",
     "lint": "web-ext lint -s dist/firefox",
     "package": "node build.mjs && rm -rf artifacts && mkdir artifacts && web-ext build -s dist/firefox -a artifacts -n ytresume-firefox-$npm_package_version.xpi && (cd dist/chromium && zip -qr ../../artifacts/ytresume-chromium-$npm_package_version.zip .)",
-    "source": "mkdir -p artifacts && rm -f artifacts/ytresume-source.zip && zip -qr artifacts/ytresume-source.zip src static build.mjs package.json package-lock.json README.md PRIVACY.md",
+    "source": "mkdir -p artifacts && rm -f artifacts/ytresume-source.zip && zip -qr artifacts/ytresume-source.zip src static scripts build.mjs package.json package-lock.json README.md PRIVACY.md LICENSE",
     "bump": "node scripts/bump.mjs"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "description": "",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0"

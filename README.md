@@ -51,3 +51,7 @@ Einmalig nötige Repository-Secrets:
 | Chrome | `CWS_PUBLISHER_ID`, `CWS_EXTENSION_ID` | Chrome Web Store Developer Dashboard (Konto bzw. Erweiterung) |
 
 Die erste Version in beiden Stores von Hand einreichen (Store-Eintrag, Screenshots, Datenschutz). Texte dafür stehen in `STORE.md`.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).
