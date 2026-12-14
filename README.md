@@ -24,7 +24,7 @@ npm run package    # erzeugt artifacts/ytresume-firefox-*.xpi und artifacts/ytre
    - **Anbieter:** Claude (Standard) oder ChatGPT.
    - **Abo** (Standard): Der Button öffnet claude.ai bzw. chatgpt.com in einem neuen Tab und fügt Anweisungen und Transkript ins Eingabefeld ein. Mit Enter absenden. Es läuft über dein Abo, ein API-Key ist nicht nötig.
    - **API**: Die Zusammenfassung erscheint direkt auf YouTube. Dafür braucht es einen API-Key (Claude: platform.claude.com → API Keys, Standardmodell Sonnet 5.5; OpenAI: platform.openai.com → API keys, Standardmodell GPT-6.2 Sol), der separat abgerechnet wird.
-3. Auf **Speichern** klicken und den Zugriff auf youtube.com, claude.ai und api.anthropic.com erlauben. Danach offene YouTube-Tabs neu laden.
+3. Auf **Speichern** klicken und den Zugriff auf die angefragten Websites erlauben. Danach offene YouTube-Tabs neu laden.
 
 ## Funktionsweise
 
