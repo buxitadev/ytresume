@@ -6,24 +6,24 @@
 YT Resume - AI
 
 ## Zusammenfassung (max. 250 Zeichen)
-Fügt auf YouTube einen Button hinzu, der die Untertitel eines Videos liest und mit Claude eine Zusammenfassung mit TL;DR, Kernpunkten und anklickbaren Zeitstempeln erstellt.
+Fügt auf YouTube einen Button hinzu, der die Untertitel eines Videos liest und mit Claude oder ChatGPT eine Zusammenfassung mit TL;DR, Kernpunkten und anklickbaren Zeitstempeln erstellt.
 
 ## Beschreibung
-Keine Lust, ein 40-minütiges Video ganz anzuschauen? YT Resume fügt unter jedem YouTube-Video den Button „Zusammenfassen“ hinzu. Ein Klick liest die Untertitel des Videos und lässt Claude eine Zusammenfassung schreiben:
+Keine Lust, ein 40-minütiges Video ganz anzuschauen? YT Resume fügt unter jedem YouTube-Video den Button „Zusammenfassen“ hinzu. Ein Klick liest die Untertitel des Videos und lässt Claude oder ChatGPT eine Zusammenfassung schreiben (Anbieter in den Einstellungen wählbar):
 
 • TL;DR in zwei bis drei Sätzen
 • Kernpunkte mit Zeitstempeln
 • Fazit
 
-Zwei Modi:
-• Claude-Abo: Öffnet claude.ai in einem neuen Tab, der Prompt mit dem Transkript ist schon eingefügt. Du brauchst nur ein Claude-Konto.
-• Claude API: Die Zusammenfassung erscheint direkt neben dem Video, und ein Klick auf einen Zeitstempel springt an die Stelle im Video. Dafür brauchst du einen eigenen API-Key von platform.claude.com (wird separat nach Verbrauch abgerechnet).
+Zwei Modi, für Claude und ChatGPT:
+• Abo: Öffnet claude.ai bzw. chatgpt.com in einem neuen Tab, der Prompt mit dem Transkript ist schon eingefügt. Du brauchst nur ein Konto beim Anbieter.
+• API: Die Zusammenfassung erscheint direkt neben dem Video, und ein Klick auf einen Zeitstempel springt an die Stelle im Video. Dafür brauchst du einen eigenen API-Key von Anthropic oder OpenAI (wird separat nach Verbrauch abgerechnet).
 
 Die Sprache der Zusammenfassung ist einstellbar. Funktioniert bei allen Videos mit Untertiteln, auch automatisch erzeugten.
 
-Die Erweiterung sammelt keine Daten. Untertitel und Videotitel werden nur auf Klick an Claude (Anthropic) gesendet. Details in der Datenschutzerklärung.
+Die Erweiterung sammelt keine Daten. Untertitel und Videotitel werden nur auf Klick an den gewählten Anbieter (Anthropic oder OpenAI) gesendet. Details in der Datenschutzerklärung.
 
-Diese Erweiterung ist ein unabhängiges Projekt und steht in keiner Verbindung zu YouTube, Google oder Anthropic.
+Diese Erweiterung ist ein unabhängiges Projekt und steht in keiner Verbindung zu YouTube, Google, Anthropic oder OpenAI.
 
 ## Kategorie
 Sonstiges (alternativ: Datenschutz & Sicherheit passt nicht; „Werkzeuge für Websites“ / „Other“)
@@ -47,14 +47,16 @@ Name, Beschreibung und Kategorie wie oben (Kategorie: „Tools“ bzw. „Produk
 ## Datenschutz-Tab
 
 **Alleiniger Zweck (Single purpose):**
-Fasst YouTube-Videos zusammen: Liest auf Klick die Untertitel des geöffneten Videos und lässt Claude eine Zusammenfassung erstellen.
+Fasst YouTube-Videos zusammen: Liest auf Klick die Untertitel des geöffneten Videos und lässt Claude oder ChatGPT eine Zusammenfassung erstellen.
 
 **Begründung der Berechtigungen:**
 - `storage`: Speichert die Einstellungen (Modus, Modell, Sprache, optional API-Key) lokal.
 - `clipboardWrite`: Kopiert im Modus „Claude-Abo“ den vorbereiteten Prompt als Rückfalllösung in die Zwischenablage, falls das automatische Einfügen auf claude.ai nicht klappt.
 - Host `www.youtube.com`: Zeigt den Button und das Ergebnis auf der Videoseite an und liest die Untertitel des Videos.
 - Host `claude.ai`: Fügt im Modus „Claude-Abo“ den Prompt ins Eingabefeld von claude.ai ein.
-- Host `api.anthropic.com`: Sendet im Modus „Claude API“ das Transkript an die Claude API und empfängt die Zusammenfassung.
+- Host `api.anthropic.com`: Sendet im API-Modus mit Claude das Transkript an die Claude API und empfängt die Zusammenfassung.
+- Host `chatgpt.com`: Fügt im Abo-Modus mit ChatGPT den Prompt ins Eingabefeld von chatgpt.com ein.
+- Host `api.openai.com`: Sendet im API-Modus mit ChatGPT das Transkript an die OpenAI API und empfängt die Zusammenfassung.
 
 **Remote-Code:** Nein, es wird kein Code von aussen geladen oder ausgeführt.
 

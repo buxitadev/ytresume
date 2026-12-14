@@ -4,7 +4,7 @@ import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 
-const ENTRIES = ["src/background.js", "src/content.js", "src/options.js", "src/claude-ai.js"];
+const ENTRIES = ["src/background.js", "src/content.js", "src/options.js", "src/chat-insert.js"];
 // Chromium kennt nur `chrome.*` (in MV3 mit Promises), Firefox hat `browser.*`.
 const BANNER = "globalThis.browser ??= globalThis.chrome;";
 

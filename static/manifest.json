@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "YT Resume - AI",
-  "version": "0.2.2",
-  "description": "Liest die Untertitel eines YouTube-Videos und zeigt eine Zusammenfassung von Claude an.",
+  "version": "0.3.0",
+  "description": "Liest die Untertitel eines YouTube-Videos und zeigt eine Zusammenfassung von Claude oder ChatGPT an.",
   "icons": {
     "48": "icon.svg",
     "96": "icon.svg"
@@ -28,7 +28,9 @@
   "host_permissions": [
     "https://www.youtube.com/*",
     "https://api.anthropic.com/*",
-    "https://claude.ai/*"
+    "https://claude.ai/*",
+    "https://api.openai.com/*",
+    "https://chatgpt.com/*"
   ],
   "background": {
     "scripts": [
@@ -50,10 +52,11 @@
     },
     {
       "matches": [
-        "https://claude.ai/*"
+        "https://claude.ai/*",
+        "https://chatgpt.com/*"
       ],
       "js": [
-        "claude-ai.js"
+        "chat-insert.js"
       ],
       "run_at": "document_idle"
     }

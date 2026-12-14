@@ -1,4 +1,4 @@
-// Content-Script für claude.ai: fügt den vorbereiteten Prompt in das Eingabefeld ein.
+// Content-Script für claude.ai und chatgpt.com: fügt den vorbereiteten Prompt in das Eingabefeld ein.
 
 const MAX_AGE_MS = 2 * 60 * 1000;
 
@@ -14,6 +14,7 @@ async function waitFor(fn, timeout = 15000, interval = 250) {
 
 function findEditor() {
   return (
+    document.querySelector("#prompt-textarea[contenteditable='true']") || // ChatGPT
     document.querySelector("div.ProseMirror[contenteditable='true']") ||
     document.querySelector("[contenteditable='true'][role='textbox']") ||
     document.querySelector("fieldset [contenteditable='true']")
@@ -22,7 +23,7 @@ function findEditor() {
 
 function insertText(editor, text) {
   editor.focus();
-  // 1. Als Einfügen-Ereignis (langer Text wird von claude.ai als Anhang übernommen)
+  // 1. Als Einfügen-Ereignis (langen Text übernehmen claude.ai/chatgpt.com als Anhang)
   try {
     const dt = new DataTransfer();
     dt.setData("text/plain", text);
@@ -39,6 +40,8 @@ function insertText(editor, text) {
 async function run() {
   const { pendingPrompt } = await browser.storage.local.get("pendingPrompt");
   if (!pendingPrompt || Date.now() - pendingPrompt.ts > MAX_AGE_MS) return;
+  // Nur auf der Seite einfügen, für die der Prompt gedacht ist
+  if (pendingPrompt.host && !location.hostname.endsWith(pendingPrompt.host)) return;
   await browser.storage.local.remove("pendingPrompt");
 
   const editor = await waitFor(findEditor);

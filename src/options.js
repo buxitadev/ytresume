@@ -1,19 +1,38 @@
-import { DEFAULTS } from "./prompt.js";
+import { DEFAULTS, PROVIDERS, loadSettings } from "./prompt.js";
 
-const ORIGINS = ["https://www.youtube.com/*", "https://api.anthropic.com/*", "https://claude.ai/*"];
+const ORIGINS = [
+  "https://www.youtube.com/*",
+  "https://api.anthropic.com/*",
+  "https://claude.ai/*",
+  "https://api.openai.com/*",
+  "https://chatgpt.com/*",
+];
 const $ = (id) => document.getElementById(id);
-const modeInputs = () => [...document.querySelectorAll("input[name=mode]")];
+const radios = (name) => [...document.querySelectorAll(`input[name=${name}]`)];
+const checked = (name) => radios(name).find((i) => i.checked)?.value;
 
 function updateVisibility() {
-  const mode = modeInputs().find((i) => i.checked)?.value;
-  $("apiFields").style.display = mode === "api" ? "" : "none";
+  const provider = checked("provider") || DEFAULTS.provider;
+  const mode = checked("mode");
+  document.querySelectorAll(".providerName").forEach((el) => (el.textContent = PROVIDERS[provider].name));
+  document.querySelectorAll(".chatHost").forEach((el) => (el.textContent = PROVIDERS[provider].chatHost));
+  document.querySelectorAll(".apiFields").forEach((el) => {
+    el.style.display = mode === "api" && el.dataset.provider === provider ? "" : "none";
+  });
 }
 
 async function load() {
-  const s = { ...DEFAULTS, ...(await browser.storage.local.get(Object.keys(DEFAULTS))) };
-  modeInputs().forEach((i) => { i.checked = i.value === s.mode; i.addEventListener("change", updateVisibility); });
+  const s = await loadSettings();
+  for (const name of ["provider", "mode"]) {
+    radios(name).forEach((i) => {
+      i.checked = i.value === s[name];
+      i.addEventListener("change", updateVisibility);
+    });
+  }
   $("apiKey").value = s.apiKey;
   $("model").value = s.model;
+  $("openaiKey").value = s.openaiKey;
+  $("openaiModel").value = s.openaiModel;
   $("language").value = s.language;
   updateVisibility();
 }
@@ -22,14 +41,17 @@ $("save").addEventListener("click", async () => {
   // Host-Berechtigungen sind in Firefox MV3 optional – beim Speichern (Klick) anfragen.
   const granted = await browser.permissions.request({ origins: ORIGINS });
   await browser.storage.local.set({
-    mode: modeInputs().find((i) => i.checked)?.value || DEFAULTS.mode,
+    provider: checked("provider") || DEFAULTS.provider,
+    mode: checked("mode") || DEFAULTS.mode,
     apiKey: $("apiKey").value.trim(),
     model: $("model").value,
+    openaiKey: $("openaiKey").value.trim(),
+    openaiModel: $("openaiModel").value,
     language: $("language").value.trim() || DEFAULTS.language,
   });
   $("status").textContent = granted
     ? "Gespeichert ✓ – YouTube-Tabs neu laden."
-    : "Gespeichert, aber ohne Zugriff auf youtube.com / claude.ai / api.anthropic.com funktioniert die Erweiterung nicht.";
+    : "Gespeichert, aber ohne die angefragten Website-Zugriffe funktioniert die Erweiterung nicht.";
 });
 
 load();

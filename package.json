@@ -1,6 +1,6 @@
 {
   "name": "ytresume",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && web-ext run -s dist/firefox",
@@ -14,7 +14,8 @@
   "license": "MIT",
   "description": "",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0"
+    "@anthropic-ai/sdk": "^1.20.0",
+    "openai": "^7.74.0"
   },
   "devDependencies": {
     "chrome-webstore-upload-cli": "^4.0.2",

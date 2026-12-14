@@ -1,4 +1,4 @@
-import { DEFAULTS, buildChatPrompt } from "./prompt.js";
+import { PROVIDERS, buildChatPrompt, loadSettings } from "./prompt.js";
 
 // Content-Script für youtube.com: Button, Transkript holen, Zusammenfassung anzeigen.
 
@@ -231,7 +231,7 @@ function ensurePanel() {
   panel.id = PANEL_ID;
   setHtml(panel, `
     <div class="ytresume-head">
-      <span class="ytresume-title">Zusammenfassung · Claude</span>
+      <span class="ytresume-title">Zusammenfassung</span>
       <span class="ytresume-actions">
         <button class="ytresume-icon" data-act="copy" title="Kopieren">⧉</button>
         <button class="ytresume-icon" data-act="retry" title="Neu erzeugen">↻</button>
@@ -305,9 +305,11 @@ async function startSummary(force = false) {
   const channel = vd.author || document.querySelector("ytd-watch-metadata #channel-name a")?.textContent.trim() || "";
   const words = data.transcript.split(/\s+/).length;
 
-  const settings = { ...DEFAULTS, ...(await browser.storage.local.get(Object.keys(DEFAULTS))) };
-  if (settings.mode === "claude") {
-    await openInClaudeAi(panel, {
+  const settings = await loadSettings();
+  const providerName = PROVIDERS[settings.provider].name;
+  panel.querySelector(".ytresume-title").textContent = `Zusammenfassung · ${providerName}`;
+  if (settings.mode === "chat") {
+    await openInChat(panel, settings.provider, {
       title, channel,
       url: `https://www.youtube.com/watch?v=${videoId}`,
       trackName: data.trackName,
@@ -317,7 +319,7 @@ async function startSummary(force = false) {
     return;
   }
 
-  setStatus(panel, `<span class="ytresume-spinner"></span> Claude fasst zusammen … (${words.toLocaleString()} Wörter, ${escapeHtml(data.trackName)})`);
+  setStatus(panel, `<span class="ytresume-spinner"></span> ${providerName} fasst zusammen … (${words.toLocaleString()} Wörter, ${escapeHtml(data.trackName)})`);
 
   let text = "";
   let scheduled = false;
@@ -359,10 +361,11 @@ async function startSummary(force = false) {
   });
 }
 
-// Claude-Abo: Prompt vorbereiten und claude.ai in neuem Tab öffnen.
-async function openInClaudeAi(panel, data, words) {
+// Abo-Modus: Prompt vorbereiten und claude.ai bzw. chatgpt.com in neuem Tab öffnen.
+async function openInChat(panel, provider, data, words) {
+  const { chatHost } = PROVIDERS[provider];
   const text = buildChatPrompt(data);
-  await browser.storage.local.set({ pendingPrompt: { text, ts: Date.now() } });
+  await browser.storage.local.set({ pendingPrompt: { text, host: chatHost, ts: Date.now() } });
   let copied = false;
   try {
     await navigator.clipboard.writeText(text);
@@ -370,10 +373,10 @@ async function openInClaudeAi(panel, data, words) {
   } catch (e) {
     console.debug("[ytresume] Zwischenablage:", e);
   }
-  browser.runtime.sendMessage({ type: "openClaude" });
+  browser.runtime.sendMessage({ type: "openChat", provider });
   setStatus(
     panel,
-    `In claude.ai geöffnet (${words.toLocaleString()} Wörter). Der Prompt wird dort eingefügt – mit Enter absenden.` +
+    `In ${chatHost} geöffnet (${words.toLocaleString()} Wörter). Der Prompt wird dort eingefügt – mit Enter absenden.` +
       (copied ? " Falls das Einfügen nicht klappt: Er liegt auch in der Zwischenablage (⌘V)." : "")
   );
 }
@@ -383,7 +386,7 @@ function makeButton() {
   btn.id = BTN_ID;
   btn.type = "button";
   btn.textContent = "✨ Zusammenfassen";
-  btn.title = "Untertitel mit Claude zusammenfassen";
+  btn.title = "Untertitel mit Claude oder ChatGPT zusammenfassen";
   btn.addEventListener("click", () => startSummary(false));
   return btn;
 }

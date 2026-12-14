@@ -1,11 +1,27 @@
 // Gemeinsame Prompt-Texte für API-Modus und claude.ai-Modus.
 
 export const DEFAULTS = {
-  mode: "claude", // "claude" = Claude-Abo über claude.ai, "api" = Claude API mit API-Key
-  apiKey: "",
+  provider: "claude", // "claude" oder "openai" (ChatGPT)
+  mode: "chat", // "chat" = Abo über claude.ai / chatgpt.com, "api" = API mit eigenem Key
+  apiKey: "", // Claude API-Key
   model: "claude-sonnet-5-5",
+  openaiKey: "",
+  openaiModel: "gpt-6.2-sol",
   language: "Deutsch",
 };
+
+export const PROVIDERS = {
+  claude: { name: "Claude", chatUrl: "https://claude.ai/new", chatHost: "claude.ai" },
+  openai: { name: "ChatGPT", chatUrl: "https://chatgpt.com/", chatHost: "chatgpt.com" },
+};
+
+// Liest die Einstellungen; ältere Versionen speicherten den Abo-Modus als "claude".
+export async function loadSettings() {
+  const s = { ...DEFAULTS, ...(await browser.storage.local.get(Object.keys(DEFAULTS))) };
+  if (s.mode === "claude") s.mode = "chat";
+  if (!PROVIDERS[s.provider]) s.provider = DEFAULTS.provider;
+  return s;
+}
 
 export const SYSTEM_PROMPT = `You summarize YouTube videos from their transcript.
 
@@ -31,7 +47,7 @@ export function buildUserMessage({ title, channel, trackName, transcript, langua
   );
 }
 
-// Für claude.ai: Anweisungen und Video in einer einzigen Nachricht.
+// Für claude.ai / chatgpt.com: Anweisungen und Video in einer einzigen Nachricht.
 export function buildChatPrompt(data) {
   return `<instructions>\n${SYSTEM_PROMPT}\n</instructions>\n\n${buildUserMessage(data)}`;
 }
