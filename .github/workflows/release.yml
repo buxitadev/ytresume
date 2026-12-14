@@ -1,0 +1,73 @@
+# Baut die Erweiterung bei jedem Versions-Tag (z. B. v0.2.1), reicht die
+# Firefox-Version bei addons.mozilla.org ein und legt die Dateien als
+# GitHub-Release ab.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "AMO-Kanal: listed (öffentlich im Shop) oder unlisted (nur signieren)"
+        default: listed
+        type: choice
+        options: [listed, unlisted]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Version prüfen (Tag = manifest.json)
+        if: github.ref_type == 'tag'
+        run: |
+          MANIFEST_VERSION=$(node -p "require('./static/manifest.json').version")
+          if [ "v$MANIFEST_VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME passt nicht zur Version $MANIFEST_VERSION in static/manifest.json"
+            exit 1
+          fi
+
+      - name: Bauen und prüfen
+        run: |
+          npm run package
+          npm run source
+          npm run lint
+
+      - name: Bei addons.mozilla.org einreichen
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          CHANNEL: ${{ inputs.channel || 'listed' }}
+        run: |
+          npx web-ext sign \
+            --channel "$CHANNEL" \
+            --source-dir dist/firefox \
+            --artifacts-dir artifacts/signed \
+            --upload-source-code artifacts/ytresume-source.zip \
+            --api-key "$AMO_JWT_ISSUER" \
+            --api-secret "$AMO_JWT_SECRET" \
+            --approval-timeout 0
+
+      - name: GitHub-Release erstellen
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            artifacts/ytresume-chromium-*.zip \
+            artifacts/ytresume-firefox-*.xpi \
+            artifacts/ytresume-source.zip

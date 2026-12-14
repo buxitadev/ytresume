@@ -1,0 +1,25 @@
+{
+  "name": "ytresume",
+  "version": "0.2.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && web-ext run -s dist/firefox",
+    "lint": "web-ext lint -s dist/firefox",
+    "package": "node build.mjs && rm -rf artifacts && mkdir artifacts && web-ext build -s dist/firefox -a artifacts -n ytresume-firefox-$npm_package_version.xpi && (cd dist/chromium && zip -qr ../../artifacts/ytresume-chromium-$npm_package_version.zip .)",
+    "source": "mkdir -p artifacts && rm -f artifacts/ytresume-source.zip && zip -qr artifacts/ytresume-source.zip src static build.mjs package.json package-lock.json README.md PRIVACY.md",
+    "bump": "node scripts/bump.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "web-ext": "^10.10.0"
+  },
+  "type": "module",
+  "private": "true"
+}

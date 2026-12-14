@@ -1,0 +1,87 @@
+#ytresume-btn {
+  margin-left: 12px;
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 18px;
+  background: #d97757;
+  color: #fff;
+  font: 500 14px/36px Roboto, Arial, sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#ytresume-btn:hover { background: #c4623f; }
+#ytresume-btn.ytresume-floating-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+#ytresume-panel {
+  margin-bottom: 16px;
+  padding: 12px 16px 16px;
+  border-radius: 12px;
+  background: var(--yt-spec-badge-chip-background, rgba(128, 128, 128, 0.12));
+  color: var(--yt-spec-text-primary, inherit);
+  font: 400 14px/1.5 Roboto, Arial, sans-serif;
+}
+#ytresume-panel.ytresume-floating {
+  position: fixed;
+  right: 24px;
+  bottom: 76px;
+  width: 420px;
+  max-height: 70vh;
+  overflow-y: auto;
+  z-index: 9999;
+  background: var(--yt-spec-base-background, #fff);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.ytresume-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.ytresume-title { font-weight: 500; font-size: 15px; }
+.ytresume-icon {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  opacity: 0.75;
+}
+.ytresume-icon:hover { opacity: 1; background: rgba(128, 128, 128, 0.2); }
+
+.ytresume-status { font-size: 13px; color: var(--yt-spec-text-secondary, #888); }
+.ytresume-status:empty { display: none; }
+.ytresume-error { color: #e5484d; }
+.ytresume-link {
+  background: none; border: none; padding: 0;
+  color: #3ea6ff; cursor: pointer; font: inherit; text-decoration: underline;
+}
+
+.ytresume-body h3 { font-size: 15px; font-weight: 500; margin: 14px 0 4px; }
+.ytresume-body p { margin: 6px 0; }
+.ytresume-body ul { margin: 4px 0; padding-left: 20px; }
+.ytresume-body li { margin: 4px 0; }
+.ytresume-ts { color: #3ea6ff; text-decoration: none; font-variant-numeric: tabular-nums; }
+.ytresume-ts:hover { text-decoration: underline; }
+
+.ytresume-spinner {
+  display: inline-block;
+  width: 10px; height: 10px;
+  margin-right: 4px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  vertical-align: -1px;
+  animation: ytresume-spin 0.8s linear infinite;
+}
+@keyframes ytresume-spin { to { transform: rotate(360deg); } }
