@@ -1,6 +1,6 @@
 # Datenschutzerklärung – YT Resume
 
-Stand: 13. Dezember 2026
+Stand: 14. Dezember 2026
 
 YT Resume fasst YouTube-Videos mit Claude (Anthropic) zusammen. Der Entwickler der Erweiterung erhält keine Daten. Die Erweiterung enthält keine Analyse- oder Tracking-Funktionen und keine Werbung.
 
@@ -29,4 +29,6 @@ Wenn du die Erweiterung entfernst, löscht der Browser alle gespeicherten Daten 
 
 ## Kontakt
 
-[Name und E-Mail-Adresse oder Website eintragen]
+Fragen zum Datenschutz: jan.buchster(at)gmail.com
+
+Quellcode: https://github.com/buxitadev/ytresume
