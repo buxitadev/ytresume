@@ -1,6 +1,6 @@
 {
   "name": "ytresume",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "scripts": {
     "build": "node build.mjs",
     "start": "node build.mjs && web-ext run -s dist/firefox",

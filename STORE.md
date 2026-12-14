@@ -3,7 +3,7 @@
 # Firefox (addons.mozilla.org)
 
 ## Name
-YT Resume – Zusammenfassung mit Claude
+YT Resume - AI
 
 ## Zusammenfassung (max. 250 Zeichen)
 Fügt auf YouTube einen Button hinzu, der die Untertitel eines Videos liest und mit Claude eine Zusammenfassung mit TL;DR, Kernpunkten und anklickbaren Zeitstempeln erstellt.
